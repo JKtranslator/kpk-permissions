@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KPK permissions tools</title>
+<meta name="description" content="KPK's tools for Zodiac Roles permissions: transaction review, the permission builder, and each client's permissions.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox=&#x27;0 0 275 282&#x27; fill=&#x27;none&#x27; xmlns=&#x27;http://www.w3.org/2000/svg&#x27;%3E%3Cpath d=&#x27;M44.3145 164.922C57.3123 153.697 77.063 155.654 87.6055 169.211L152.722 252.95C161.916 264.774 153.489 282 138.512 282H20C8.95431 282 2.25506e-07 273.046 0 262V211.431C1.32764e-05 206.199 2.27616 201.227 6.23535 197.808L44.3145 164.922Z&#x27; fill=&#x27;%231C1C1C&#x27;/%3E%3Cpath d=&#x27;M255 0C266.046 8.15302e-05 275 8.95436 275 20V262C275 273.046 266.046 282 255 282H241.177C235.654 282 230.436 279.465 227.023 275.122L122.738 142.42C113.067 130.113 114.482 112.44 125.988 101.829L231.246 4.76758C234.57 1.70223 238.926 4.97731e-05 243.448 0H255Z&#x27; fill=&#x27;%231C1C1C&#x27;/%3E%3Cpath d=&#x27;M126.554 0C143.321 0 150.981 20.9087 138.182 31.7402L31.5127 122.005C25.3982 127.179 18.2627 129.368 11.3477 129.146C4.22929 128.919 0 121.947 0 114.825V20C0 8.95431 8.95431 0 20 0H126.554Z&#x27; fill=&#x27;%231C1C1C&#x27;/%3E%3C/svg%3E">
+<style>
+/* KPK design system tokens, as on external.kpk.io (2026-10-kpk-funds-security-model): one sheet on an ecru ground,
+   ink rules above sections instead of cards. Fonts are named, not loaded: the file makes no request when opened. */
+:root{--surface:#e8e7e5;--sheet:#fafafa;--soft:#f3f3f3;--line:#d8d5cf;--rule:#1f1f1f;--ink:#1f1f1f;--muted:#575757;--faint:#8a867e;
+--label-bg:#1f1f1f;--label-ink:#e8e7e5;
+--good:#1f6b47;--good-bg:#e1eee6;--warn:#7a5500;--warn-bg:#f3ead4;--bad:#a3241c;--bad-bg:#f6dedb;
+--new:#1f6b47;--chg:#8f6200;--del:#a3241c;--set:#1f1f1f;
+--font-sans:"Lexend","Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+--font-display:"Lexend Exa","Lexend","Montserrat",system-ui,sans-serif;
+--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--surface:#1f1f1f;--sheet:#1a1a1a;--soft:#262626;
+--line:#3a3a3a;--rule:#e8e7e5;--ink:#e8e7e5;--muted:#b9b7b2;--faint:#7e7c77;--label-bg:#e8e7e5;--label-ink:#1f1f1f;
+--good:#6cc597;--good-bg:#18301f;--warn:#e0b24f;--warn-bg:#32290f;--bad:#f0877d;--bad-bg:#3a1a17;
+--new:#6cc597;--chg:#e0b24f;--del:#f0877d;--set:#e8e7e5}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--font-sans);font-size:16px;line-height:1.6;
+padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:960px;margin:0 auto;background:var(--sheet);padding-block:40px 56px;padding-inline:clamp(16px,5vw,56px)}
+header.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 24px;flex-wrap:wrap;margin-bottom:28px}
+.logo svg{display:block;height:32px;width:auto;color:var(--ink)}
+.label{display:inline-block;background:var(--label-bg);color:var(--label-ink);padding:7px 12px 6px;border-radius:8px;font-size:11px;
+font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.2}
+h1,h2{font-weight:500;text-wrap:balance;color:var(--ink)}
+h1{font-family:var(--font-display);font-size:clamp(28px,4.6vw,42px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 12px}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 14px}
+.meta{color:var(--muted);font-size:14px}.meta a{color:inherit}
+.card{border-top:1px solid var(--rule);padding-top:18px;margin:40px 0 0}
+.lead{font-size:18px;line-height:1.5;margin:0;max-width:70ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px 32px;margin:26px 0 0}
+.stat{border-top:1px solid var(--rule);padding-top:10px}.stat b{display:block;font-size:34px;font-weight:500;line-height:1;
+letter-spacing:-.02em;font-variant-numeric:tabular-nums}.stat span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.chip{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:2px 7px;
+border:1px solid currentColor;vertical-align:1px;white-space:nowrap}
+.s-added{color:var(--new)}.s-changed{color:var(--chg)}.s-revoked{color:var(--del)}.s-set{color:var(--set)}.s-unchanged{color:var(--muted)}
+.flag{border-radius:8px;padding:9px 12px;margin:6px 0}.flag.red{background:var(--bad-bg);color:var(--bad)}.flag.amber{background:var(--warn-bg);color:var(--warn)}
+.flag b{margin-right:6px}
+.verdict{border-radius:8px;padding:10px 12px}.verdict.ok{background:var(--good-bg);color:var(--good)}.verdict.no{background:var(--bad-bg);color:var(--bad)}
+details{border-top:1px solid var(--line)}details:first-of-type{border-top:0}
+summary{cursor:pointer;list-style:none;padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+summary::-webkit-details-marker{display:none}summary:before{content:"▸";color:var(--muted);width:12px;transition:transform .15s}
+details[open]>summary:before{transform:rotate(90deg)}
+summary:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.proto>summary{font-size:18px;font-weight:500}.contract{margin-left:14px}.contract>summary{font-weight:600}
+.fn{margin-left:28px}.fn>summary{font-weight:500}
+.body{padding:0 0 12px 22px}.fn .body{padding-left:12px;border-left:2px solid var(--line);margin:0 0 10px 6px}
+.addr{font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-all}a.addr{text-decoration:none}a.addr:hover{text-decoration:underline}
+.count{color:var(--muted);font-size:13px;font-weight:400}
+ul.cond{margin:4px 0 8px;padding-left:18px}ul.cond li{margin:2px 0}
+.sub{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 2px}
+.plus{color:var(--new)}.minus{color:var(--del)}
+.tests{list-style:none;margin:4px 0;padding:0}.tests li{margin:2px 0}.tests .ok:before{content:"✓ ";color:var(--good);font-weight:700}
+.tests .no:before{content:"✗ ";color:var(--bad);font-weight:700}.tests .na:before{content:"– ";color:var(--muted)}
+code,.sig{font-family:var(--mono);font-size:12.5px}.sig{color:var(--muted);word-break:break-all}
+.warn{color:var(--bad);font-weight:600}.muted{color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.toolbar button{font:inherit;font-size:13px;border:1px solid var(--line);
+background:var(--sheet);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer}.toolbar button:hover{border-color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-top:1px solid var(--line);padding:6px 8px 6px 0;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+footer{color:var(--muted);font-size:13px;margin-top:40px;border-top:1px solid var(--rule);padding-top:14px}
+.map{overflow-x:auto;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.map svg{display:block;width:100%;min-width:640px;height:auto;font-family:var(--font-sans)}
+.map .frame{fill:none;stroke:var(--line);stroke-dasharray:4 4}.map .bg{fill:var(--sheet);stroke:var(--line)}
+.map .t{fill:var(--ink);font-size:13px;font-weight:600}.map .s{fill:var(--muted);font-size:11px}.map .num{font-family:var(--mono)}
+.map .fr{fill:var(--ink);font-size:12px}.map .ck{font-size:10px;font-weight:700;letter-spacing:.06em;stroke:none}
+.map .ln{fill:none;stroke-width:1.6;opacity:.8}.map .hit{fill:none;stroke:transparent;stroke-width:10}
+.map .row rect{fill:transparent}.map .row:hover rect,.map .row:focus rect{fill:var(--soft)}.map .row,.map .edge{cursor:pointer}
+.map .edge:hover .ln,.map .edge:focus .ln{stroke-width:3;opacity:1}
+.k-added{fill:var(--new);stroke:var(--new);background:var(--new)}.k-changed{fill:var(--chg);stroke:var(--chg);background:var(--chg)}
+.k-revoked{fill:var(--del);stroke:var(--del);background:var(--del)}.k-set{fill:var(--set);stroke:var(--set);background:var(--set)}
+.k-unchanged{fill:var(--muted);stroke:var(--muted);background:var(--muted)}.map circle{stroke:none}.map .ln{fill:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:6px 0 14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+details.fn.hit>summary{background:var(--soft);border-radius:6px}
+@media print{.map{overflow:visible}.map svg{min-width:0}}
+@media print{body{background:#fff;padding:0}main{padding:0}.toolbar{display:none}.card{break-inside:avoid-page}}
+@media (max-width:600px){.contract{margin-left:4px}.fn{margin-left:8px}.body{padding-left:8px}}
+
+.tools{display:grid;gap:16px;margin:28px 0 0}
+a.tool{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--sheet)}
+a.tool:hover,a.tool:focus-visible{border-color:var(--ink)}
+a.tool b{display:block;font-size:20px;font-weight:500;letter-spacing:-.01em}
+a.tool p{margin:6px 0 8px;color:var(--muted);max-width:70ch}
+a.tool span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+a.tool.main{border-color:var(--ink)}
+</style></head>
+<body><main>
+<header class="hd"><div class="logo"><svg viewBox='0 0 275 282' fill='none' xmlns='http://www.w3.org/2000/svg' aria-label='KPK' role='img'><path d='M44.3145 164.922C57.3123 153.697 77.063 155.654 87.6055 169.211L152.722 252.95C161.916 264.774 153.489 282 138.512 282H20C8.95431 282 2.25506e-07 273.046 0 262V211.431C1.32764e-05 206.199 2.27616 201.227 6.23535 197.808L44.3145 164.922Z' fill='currentColor'/><path d='M255 0C266.046 8.15302e-05 275 8.95436 275 20V262C275 273.046 266.046 282 255 282H241.177C235.654 282 230.436 279.465 227.023 275.122L122.738 142.42C113.067 130.113 114.482 112.44 125.988 101.829L231.246 4.76758C234.57 1.70223 238.926 4.97731e-05 243.448 0H255Z' fill='currentColor'/><path d='M126.554 0C143.321 0 150.981 20.9087 138.182 31.7402L31.5127 122.005C25.3982 127.179 18.2627 129.368 11.3477 129.146C4.22929 128.919 0 121.947 0 114.825V20C0 8.95431 8.95431 0 20 0H126.554Z' fill='currentColor'/></svg></div><span class="label">Permissions tools</span></header>
+<h1>KPK permissions tools</h1>
+<p class="lead">Review transactions and permission payloads, build new permissions, and share each client's
+permissions as a page they can read. Each tool opens on its own.</p>
+<div class="tools"><a class="tool main" href="review/"><b>Transaction review &amp; permission builder</b><p>Paste a transaction, a Safe Transaction Builder file or a Roles diff page and read what it does: the permission map, the changes against the chain, risk flags and a simulation. Or ask for new permissions and get a fork-tested payload and a page for the client.</p><span>KPK contributors · needs the review token</span></a><a class="tool" href="https://jktranslator.github.io/cow-permissions/"><b>CoW DAO permissions</b><p>Every permission KPK holds on CoW DAO&#x27;s Safes, read from chain, with the map, the CoW swap pairs and an Ask box.</p><span>Public · refreshed daily</span></a><a class="tool" href="ens/"><b>ENS Endowment permissions</b><p>Every permission KPK holds on the ENS Endowment&#x27;s Safe, read from chain, with the map and an Ask box.</p><span>Public · refreshed daily</span></a><a class="tool" href="nexus/"><b>Nexus Mutual permissions</b><p>Every permission KPK holds on Nexus Mutual&#x27;s treasury Safe, read from chain, with the map and an Ask box.</p><span>Public · refreshed daily</span></a></div>
+<footer>The client pages are read from each Roles modifier on chain and refreshed daily. The review app runs on KPK's
+server: open it and paste the review token once.</footer>
+</main></body></html>

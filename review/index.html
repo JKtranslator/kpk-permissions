@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Transaction review</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231d1d1d'/%3E%3Cpath d='M4 8h8M8 4v8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/app.css?v=8650472">
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <h1>Transaction review</h1>
+    <p>Paste a Safe or Zodiac Roles transaction and read what it does. Enter the access token to continue.</p>
+    <input type="password" id="gateInput" placeholder="Access token" autocomplete="off" spellcheck="false" aria-label="Access token">
+    <div class="gate-row"><button class="btn" id="gateBtn" type="button">Unlock</button><button class="lnk" id="gateWipe" type="button">forget the stored token</button></div>
+    <div class="gate-msg" id="gateMsg" role="status"></div>
+    <p class="fine">The token is kept in this browser only. It lives on the server in <code>~/.config/roles-tx-review/env</code> as <code>REVIEW_TOKEN</code>. Nothing on this page signs or sends a transaction. Build <code>8650472</code>.</p>
+  </div>
+</div>
+
+<div class="wrap" id="wrap" hidden>
+  <header class="mast">
+    <div><h1>Transaction review</h1><p class="sub">Safe, MultiSend, timelock and Zodiac Roles calls in plain words. Read-only.</p></div>
+    <div class="mast-r"><div class="seg tabs" role="tablist" aria-label="Mode"><button type="button" data-tab="review" class="on">Review a transaction</button><button type="button" data-tab="request">Request permissions</button><button type="button" data-tab="proposer">Proposer Safe</button></div>
+    <button class="lnk" id="lock" type="button">lock</button></div>
+  </header>
+
+  <section class="card rq" id="reqCard" hidden>
+    <div class="rq-top">
+      <div><h2>Permissions builder</h2><p class="fine">Say what a role needs. You get the payload to sign, a fork test and the diff. Nothing here signs or sends.</p></div>
+      <div class="seg rq-mode" role="tablist" aria-label="What to build">
+        <button type="button" data-rqmode="role" class="on">Change a role</button><button type="button" data-rqmode="sub">Sub-roles</button><button type="button" data-rqmode="setup">New modifier from zero</button>
+      </div>
+    </div>
+
+    <div class="rq-step"><div class="rq-num">1</div><div class="rq-body">
+      <h3>Where</h3>
+      <div id="rqWhereRole">
+        <div class="grid3">
+          <label class="lbl">Client <button class="i" type="button" data-tip="client">i</button><select id="rqClient"><option value="">Other modifier (paste below)</option></select></label>
+          <label class="lbl">Chain <button class="i" type="button" data-tip="chain">i</button><select id="rqChain"></select></label>
+          <label class="lbl">Role <button class="i" type="button" data-tip="role">i</button><input id="rqRole" value="MANAGER" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <label class="lbl">Roles modifier <button class="i" type="button" data-tip="modifier">i</button><input id="rqMod" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div id="rqWhereSub" hidden>
+        <div class="grid2">
+          <label class="lbl">Client <button class="i" type="button" data-tip="subClient">i</button><select id="rqSubClient"><option value="">Pick a client…</option></select></label>
+          <label class="lbl">Main modifier <button class="i" type="button" data-tip="subMain">i</button><input id="rqSubMain" placeholder="0x… (filled from the client)" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <div id="rqSubReady" class="rq-ready" hidden></div>
+        <div class="grid2">
+          <label class="lbl">Sub-role <button class="i" type="button" data-tip="subRole">i</button><select id="rqSubRole"><option>HARVESTER</option><option>EXIT</option><option value="">Other…</option></select></label>
+          <label class="lbl" id="rqSubRoleOtherBox" hidden>Role name <button class="i" type="button" data-tip="roleName">i</button><input id="rqSubRoleOther" placeholder="e.g. SWAPPER" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <label class="lbl">Members to add (the agent's executor address) <button class="i" type="button" data-tip="subMembers">i</button><input id="rqSubMembers" placeholder="0x… (optional: the role can be built first and the agent added later)" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div id="rqWhereSetup" hidden>
+        <div class="grid3">
+          <label class="lbl">Chain <button class="i" type="button" data-tip="chain">i</button><select id="rqChainS"></select></label>
+          <label class="lbl">Safe (avatar) <button class="i" type="button" data-tip="safe">i</button><input id="rqSafe" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+          <label class="lbl">Final owner <button class="i" type="button" data-tip="finalOwner">i</button><input id="rqOwner" placeholder="the Safe itself" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <div class="lbl">Roles <button class="i" type="button" data-tip="roles">i</button></div>
+        <div class="rq-roles" id="rqRoles"></div>
+      </div>
+    </div></div>
+
+    <div class="rq-step"><div class="rq-num">2</div><div class="rq-body">
+      <h3>What <span class="fine" id="rqWhatFor"></span></h3>
+      <div id="rqCopyBox" hidden>
+        <div class="row"><button class="btn" id="rqCopyOpen" type="button">Copy from the Main's MANAGER permissions</button> <button class="i" type="button" data-tip="copy">i</button><span class="fine" id="rqCopyNote"></span></div>
+        <div id="rqCopy" class="rq-copy" hidden></div>
+        <p class="fine rq-or">or describe it in words:</p>
+      </div>
+      <label class="lbl" for="rqText">In plain words <button class="i" type="button" data-tip="text">i</button></label>
+      <textarea id="rqText" rows="3" placeholder="e.g. buy and sell syrupUSDT against USDC and USDT on CoW, and deposit USDC into Fluid fUSDC"></textarea>
+      <div class="row"><button class="btn" id="rqAi" type="button">Prepare the permissions</button><span class="fine" id="rqAiNote"></span></div>
+      <div class="rq-manual"><span class="fine">or add one by hand</span> <select id="rqAddKind"></select> <button class="btn ghost sm" id="rqAdd" type="button">Add</button> <button class="i" type="button" data-tip="manual">i</button></div>
+      <div class="rq-manual rq-prec-find"><span class="fine">or copy how another client does it</span> <input id="rqPrecQ" placeholder="e.g. compound USDC, fluid, cowswap syrupUSDC" spellcheck="false" autocomplete="off"> <button class="btn ghost sm" id="rqPrecGo" type="button">Find</button> <button class="i" type="button" data-tip="precedent">i</button></div>
+      <div id="rqPrec" class="rq-prec" hidden></div>
+    </div></div>
+
+    <div class="rq-step"><div class="rq-num">3</div><div class="rq-body">
+      <h3>Check what will be allowed</h3>
+      <div id="rqActions"></div>
+      <div id="rqCircle"></div>
+      <div class="grid2">
+        <label class="lbl" id="rqMembersBox">Add members (optional) <button class="i" type="button" data-tip="members">i</button><input id="rqMembers" placeholder="0x…, 0x…" spellcheck="false" autocomplete="off"></label>
+        <label class="lbl">Title <button class="i" type="button" data-tip="title">i</button><input id="rqTitle" placeholder="e.g. CoW PUR 7: syrupUSDT and Fluid fUSDC" autocomplete="off"></label>
+      </div>
+    </div></div>
+
+    <div class="rq-step"><div class="rq-num">4</div><div class="rq-body">
+      <h3>Build, test and diff</h3>
+      <div class="row"><button class="btn big" id="rqGo" type="button">Build, test and diff</button><button class="lnk" id="rqNew" type="button">start over</button><span class="msg" id="rqMsg" role="status"></span></div>
+      <div class="rq-progress" id="rqProgress" hidden></div>
+      <div id="rqResult" hidden></div>
+    </div></div>
+
+    <details class="opts" id="rqRecentBox"><summary>Recent requests</summary><ul class="summary" id="rqRecent"></ul></details>
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+  </section>
+
+  <section class="card pp" id="propCard" hidden>
+    <div class="card-h"><h2>Proposer Safe</h2><div class="seg pp-mode" role="tablist" aria-label="Start from"><button type="button" data-ppmode="json" class="on">From a JSON payload</button><button type="button" data-ppmode="link">From P's message link</button></div></div>
+    <p class="fine">Turns a <code>SafeTx</code> message signed by a <b>proposer Safe</b> (P) into a proposal in the <b>target Safe's</b> (A) queue.
+      Safe{Wallet} gets P's owners to sign but never lands a valid proposal; this page checks everything and builds it. The checks run on
+      the server, read-only. Only your clicks send anything (your wallet's signature to P, then <b>Submit proposal</b>), from your browser
+      straight to the Safe Transaction Service. <button class="lnk" id="ppHelpBtn" type="button">how this works</button></p>
+    <div class="pp-help" id="ppHelp" hidden>
+      <p><b>From a JSON payload</b></p>
+      <ol>
+        <li>Paste the Safe Transaction Builder JSON for A (the Permissions builder's download works as is) and connect your wallet (Rabby): an owner of P.</li>
+        <li><b>Build and simulate</b>: the page finds P among A's proposers that your wallet owns, takes A's next free nonce, packs several calls into one MultiSendCallOnly call as Safe{Wallet} does, and simulates it on Tenderly as A.</li>
+        <li><b>Sign in your wallet</b>: you sign P's message for that transaction (EIP-712, the same thing Safe{Wallet} asks P's owners for). The page puts it in P's Messages. If P needs more than one signature, the other owners open the same page or the message link and sign too.</li>
+        <li>When P's signatures are complete, the checks below run and <b>Submit proposal</b> lands it in A's queue.</li>
+      </ol>
+      <p><b>From P's message link</b></p>
+      <ol>
+        <li>Register P as a proposer (delegate) of A once, with the safe-delegate-signer page. Rotating who may propose is then a <code>swapOwner</code> on P; A's delegate record never changes.</li>
+        <li>In Safe{Wallet}, open A, connect <b>P</b> as the wallet through WalletConnect, build the transaction and choose <b>Propose transaction</b>. P's owners sign a message in P (it shows under P's <b>Messages</b>).</li>
+        <li>Copy that message's link from P's Messages and paste it below.</li>
+      </ol>
+      <p class="fine">If the WalletConnect step fails with a network or CORS error, switch Safe{Wallet}'s RPC back to the default: a custom MEV Blocker RPC breaks that flow.
+        To withdraw a proposal P made, the delegator's own wallet has to delete it: the delete endpoint takes only EOA signatures, so P cannot.
+        Keep P single-purpose (no funds, no other ownerships): a guard on P gives no protection, since EIP-1271 signing never passes through <code>execTransaction</code>.</p>
+    </div>
+    <div id="ppJsonBox">
+      <label class="lbl" for="ppBatch">Safe Transaction Builder JSON for A <button class="i" type="button" data-tip="ppBatch">i</button></label>
+      <textarea id="ppBatch" rows="6" spellcheck="false" placeholder='{"version":"1.0","chainId":"1","meta":{"createdFromSafeAddress":"0x… (A)"},"transactions":[{"to":"0x…","value":"0","data":"0x…"}]}'></textarea>
+      <div class="row"><label class="btn ghost file">Upload a JSON file<input type="file" id="ppFile" accept=".json,application/json,text/plain"></label><span class="fine" id="ppFileName"></span></div>
+      <div class="pp-opts">
+        <label class="lbl">Proposer Safe P <button class="i" type="button" data-tip="ppP">i</button><input id="ppP" placeholder="found from your wallet" spellcheck="false" autocomplete="off"></label>
+        <label class="lbl">Target Safe A <button class="i" type="button" data-tip="ppA">i</button><input id="ppA" placeholder="from the JSON" spellcheck="false" autocomplete="off"></label>
+        <label class="lbl">Nonce <button class="i" type="button" data-tip="ppNonce">i</button><input id="ppNonce" placeholder="next free" inputmode="numeric" autocomplete="off"></label>
+      </div>
+      <div class="row"><select id="ppWalletPick" class="pp-in" style="width:auto" hidden title="Wallets installed in this browser"></select><button class="btn ghost" id="ppConnect" type="button">Connect wallet</button><button class="btn" id="ppBuild" type="button">Build and simulate</button><span class="fine" id="ppWallet"></span></div>
+    </div>
+    <div id="ppLinkBox" hidden>
+      <label class="lbl" for="ppIn">P's message link <button class="i" type="button" data-tip="ppLink">i</button></label>
+      <input id="ppIn" class="pp-in" placeholder="https://app.safe.global/transactions/msg?safe=eth:0x…&amp;messageHash=0x…  (or eth:0x<messageHash>)" spellcheck="false" autocomplete="off">
+      <div class="row"><button class="btn" id="ppGo" type="button">Check</button></div>
+    </div>
+    <div class="row"><span class="msg" id="ppMsg" role="status"></span></div>
+    <div id="ppBuilt" hidden></div>
+    <div id="ppOut" hidden></div>
+  </section>
+
+  <section class="card" id="inCard">
+    <label class="lbl" for="src">Transaction hash, explorer link, JSON, calldata or a Roles permissions diff page (.html)</label>
+    <textarea id="src" rows="6" spellcheck="false" placeholder="0x… transaction hash · an Etherscan link · Safe Transaction Builder JSON · Safe Transaction Service JSON · {to, value, data, operation} · a Roles permissions export · upload a Roles app diff page (.html) to have the permissions update explained"></textarea>
+    <div class="row">
+      <label class="inl">Chain <select id="chain"></select></label>
+      <label class="btn ghost file">Upload a file<input type="file" id="file" accept=".json,.txt,.html,.htm,application/json,text/plain,text/html"></label>
+      <button class="btn" id="go" type="button">Review</button>
+      <button class="lnk" id="example" type="button">try the reference transaction</button>
+    </div>
+    <details class="opts" id="opts">
+      <summary>Compare with the on-chain permissions</summary>
+      <label class="chk"><input type="checkbox" id="diff"> Read the Roles modifier's current permissions and mark each change added, changed, unchanged or revoked</label>
+      <div class="grid2">
+        <label class="lbl">Roles modifier (optional, found from the transaction)<input id="mod" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+        <label class="lbl">Role key (optional)<input id="role" placeholder="0x… or MANAGER" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <p class="fine" id="archNote"></p>
+    </details>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <div id="out" hidden>
+    <section class="card" id="sumCard">
+      <div class="card-h"><h2>Summary</h2>
+        <div class="tools"><button class="btn ghost sm" id="cpMd" type="button">Copy as Markdown</button><button class="btn ghost sm" id="cpDoc" type="button">Copy for Google Docs</button><button class="btn ghost sm" id="dlJson" type="button">JSON</button><button class="btn ghost sm" id="dlClient" type="button" hidden title="A page for the client: what the update allows, changes and removes, by protocol, with every condition in words">Client page</button><button class="btn ghost sm" id="dlBundle" type="button" hidden title="The client page as a folder for kpk-labs/external-resources (index.html + README.md), ready for resources/. Nothing is published">For external.kpk.io</button></div>
+      </div>
+      <p class="plain" id="plain"></p>
+      <div class="aibox" id="aibox" hidden><div class="ai-h"><b>AI explanation</b><span class="fine" id="aiMeta"></span></div><p id="aiText"></p><div id="aiLookups"></div></div>
+      <ul class="summary" id="summary"></ul>
+      <div id="flags"></div>
+      <p class="fine" id="meta"></p>
+    </section>
+
+    <section class="card" id="purCard" hidden><div class="card-h"><h2 id="purTitle">Permissions update</h2><button class="lnk" id="purExpand" type="button">expand all</button></div><p class="fine">Computed from the page's Current and Proposed columns. Addresses are named from the page, then from the chain.</p><div id="pur"></div></section>
+
+    <section class="card" id="moveCard" hidden><div class="card-h"><h2 id="moveTitle">Assets moved</h2></div><div id="moves"></div></section>
+
+    <section class="card" id="mapCard">
+      <div class="card-h"><h2 id="mapTitle">Permission map</h2>
+        <div class="seg" role="group" aria-label="Show as"><button type="button" data-mode="graph">Map</button><button type="button" data-mode="list">List</button></div>
+      </div>
+      <p class="fine" id="mapNote"></p>
+      <div class="pm-wrap" id="pmWrap"><div id="pmStage"></div><aside class="pm-side" id="pmSide"></aside></div>
+    </section>
+
+    <section class="card" id="callsCard"><div class="card-h"><h2>Calls</h2><button class="lnk" id="expand" type="button">expand all</button></div><div id="calls"></div></section>
+    <section class="card" id="evCard"><div class="card-h"><h2 id="evTitle">Events</h2></div><ol class="events" id="events"></ol></section>
+  </div>
+  <footer class="fine foot">Names come from verified ABIs (Etherscan, Sourcify), then the built-in tables, then 4byte; a selector none of them knows is shown by its code. Build <code>8650472</code>.</footer>
+</div>
+<script>(function(){var API="https://review.82-70-94-93.sslip.io/",f=window.fetch.bind(window);window.fetch=function(u,o){if(typeof u==='string'&&!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(u)&&u.indexOf('assets/')!==0)u=API+u.replace(/^\/+/,'');return f(u,o)};window.RTR_API=API})();</script>
+<script src="assets/app.js?v=8650472"></script>
+<script src="assets/request.js?v=8650472"></script>
+<script src="assets/proposer.js?v=8650472"></script>
+</body>
+</html>
