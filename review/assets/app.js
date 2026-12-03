@@ -25,12 +25,12 @@
   /* ------------------------------------------------------------------ the token gate
      Same shape as the dashboard's: nothing but this screen until /auth accepts the stored token. */
   async function tokenOk() {
-    if (!token()) return false;
+    // no stored token: /auth still answers 200 where the server opens this page's origin (the GitHub Pages copy)
     for (let i = 0; i < 3; i++) {
       try {
         const r = await withTimeout('auth', 10000, { cache: 'no-store', headers: authHeaders() });
         if (r.status === 401) return false;
-        if (r.ok) { AUTH = await r.json(); return true; }
+        if (r.ok) { AUTH = await r.json(); if (AUTH.open && $('#lock')) $('#lock').hidden = true; return true; }
       } catch (e) { }
       await new Promise(res => setTimeout(res, 600));
     }
