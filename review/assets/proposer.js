@@ -208,6 +208,7 @@
 
   async function build() {
     if (busy) return;
+    B = null; $('#ppBuilt').hidden = true; $('#ppOut').hidden = true;
     const batch = $('#ppBatch').value.trim();
     if (!batch) return msg('Paste the Safe Transaction Builder JSON for A.', 'err');
     const nonce = $('#ppNonceMode').value === 'custom' ? $('#ppNonce').value.trim() : '';
@@ -222,8 +223,8 @@
       if (r.status === 401) return api().gate('The token is no longer accepted.');
       const j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
       if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
-      if (revision !== buildRevision) throw new Error('The nonce changed while building. Build again.');
-      if (nonce !== '' && (j.nonce == null || String(j.nonce) !== nonce)) throw new Error('The built transaction nonce does not match your selection. Nothing was signed.');
+      if (revision !== buildRevision) throw new Error('The proposal inputs changed while building. Build again.');
+      if (nonce !== '' && j.nonce != null && String(j.nonce) !== nonce) throw new Error('The built transaction nonce does not match your selection. Nothing was signed.');
       B = j; $('#ppOut').hidden = true; drawBuilt(); msg('');
     } catch (e) { msg(String(e.message || e), 'err'); $('#ppBuilt').hidden = true; }
     finally { busy = false; $('#ppBuild').disabled = false; }
@@ -357,7 +358,7 @@
     if (!B || !B.toSign) return;
     const btn = $('#ppSign'); btn.disabled = true; btn.textContent = 'Waiting for the wallet…';
     const out = $('#ppSigned');
-    signing = true; $('#ppNonceMode').disabled = true; $('#ppNonce').disabled = true; clearTimeout(pollTimer); pollTimer = null;
+    signing = true; ['#ppNonceMode', '#ppNonce', '#ppBatch', '#ppP', '#ppA', '#ppFile'].forEach(id => $(id).disabled = true); clearTimeout(pollTimer); pollTimer = null;
     try {
       const acc = await connect();
       if (!isOwner(acc)) throw new Error(`The wallet is now ${acc}, which is not an owner of P. Switch to one of P's owners.`);
@@ -401,13 +402,14 @@
       out.innerHTML = `<div class="flag red"><b>${e && e.code ? 'Wallet' : 'Error'}</b>${esc(String((e && (e.message || e.reason)) || e))}</div>`;
       btn.disabled = false; btn.textContent = B.message.exists ? 'Add this wallet\'s signature' : 'Sign in your wallet and send to P';
     } finally {
-      signing = false; $('#ppNonceMode').disabled = false; $('#ppNonce').disabled = false; if (!pollTimer) poll();
+      signing = false; ['#ppNonceMode', '#ppNonce', '#ppBatch', '#ppP', '#ppA', '#ppFile'].forEach(id => $(id).disabled = false); if (!pollTimer) poll();
     }
   }
 
   function mode(m) {
     $$('[data-ppmode]').forEach(b => b.classList.toggle('on', b.dataset.ppmode === m));
     $('#ppJsonBox').hidden = m !== 'json'; $('#ppLinkBox').hidden = m !== 'link';
+    $('#ppOut').hidden = true;
     $('#ppBuilt').hidden = m !== 'json' || !B;
     (m === 'json' ? $('#ppBatch') : $('#ppIn')).focus();
   }
@@ -425,6 +427,12 @@
       $('#ppNonceHint').textContent = custom ? 'An existing proposal at this nonce will compete with the new one. Changing the nonce requires new signatures.' : 'The next free nonce follows the existing queue.';
       if (B) { clearTimeout(pollTimer); pollTimer = null; B = null; $('#ppBuilt').hidden = true; $('#ppOut').hidden = true; msg('Nonce changed. Build and simulate again before signing.', 'err'); }
     }
+    function payloadChanged() {
+      buildRevision++;
+      if (B) { clearTimeout(pollTimer); pollTimer = null; B = null; }
+      $('#ppBuilt').hidden = true; $('#ppOut').hidden = true;
+    }
+    ['#ppBatch', '#ppP', '#ppA'].forEach(id => $(id).addEventListener('input', payloadChanged));
     $('#ppNonceMode').addEventListener('change', nonceChanged);
     $('#ppNonce').addEventListener('input', nonceChanged);
     $('#ppGo').onclick = check;
@@ -447,7 +455,7 @@
         if (!text.trim()) throw new Error(`${f.name} is empty${f.size ? ' or could not be read (if it lives in OneDrive, make it available offline first)' : ''}`);
         let j;
         try { j = JSON.parse(text); } catch (e) { throw new Error(`${f.name} is not valid JSON (${e.message})`); }
-        $('#ppBatch').value = text;
+        $('#ppBatch').value = text; payloadChanged();
         const n = Array.isArray(j.transactions) ? ` · ${j.transactions.length} call${j.transactions.length === 1 ? '' : 's'}` : ' · no "transactions" list: is this a Transaction Builder file?';
         $('#ppFileName').textContent = `${f.name}${n}`;
         msg('');
