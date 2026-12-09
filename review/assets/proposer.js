@@ -235,7 +235,7 @@
     const cls = s.ok ? 'good' : 'bad';
     const moves = (s.moves || []).filter(m => m.asset);
     return `<div class="pp-sim"><div class="rq-verdict ${cls}"><b>${s.ok ? 'Simulation: it executes' : 'Simulation: it would fail now'}</b>`
-      + `<div>${esc(s.engine || '')}${s.gas ? ` · gas ${Number(s.gas).toLocaleString()}` : ''}${s.error ? ` · ${esc(s.error)}` : ''}</div></div>`
+      + `<div>${esc(s.engine || '')}${s.gas ? ` · gas ${Number(s.gas).toLocaleString()}` : ''}${s.error ? ` · ${esc(s.error)}` : ''}</div>${!s.ok && s.why ? `<div>${esc(s.why)}</div>` : ''}</div>`
       + `<div class="fine">${esc(s.how || '')}${s.tried ? ` · ${esc(s.tried)}` : ''}</div>`
       + (s.url ? `<p><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open the simulation on Tenderly</a>${s.shared ? '' : ' <span class="fine">(needs a Tenderly login)</span>'}</p>` : '')
       + (moves.length ? `<table>${moves.slice(0, 30).map(m => `<tr><td>${esc(m.kind || '')}</td><td><b>${esc(m.amount || m.raw || '')} ${esc(m.asset)}</b>${m.usd ? ` <span class="fine">$${Number(m.usd).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>` : ''}</td><td class="num">${esc(short(m.frm || ''))} → ${esc(short(m.to || ''))}</td></tr>`).join('')}</table>`

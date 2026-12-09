@@ -579,12 +579,18 @@
   /* ------------------------------------------------------------------ assets moved / simulation */
   function drawMoves() {
     const sim = R.simulation, fl = R.flows, card = $('#moveCard');
+    if (!sim && R.simulation_skipped) {
+      card.hidden = false; $('#moveTitle').textContent = 'Simulation';
+      $('#moves').innerHTML = `<div class="flag amber"><b>Not run</b>${esc(R.simulation_skipped.replace(/^Not simulated: /, ''))}</div>`;
+      return;
+    }
     const rows = ms => `<div class="scroll"><table class="moves"><thead><tr><th>Asset</th><th class="r">Amount</th><th>From</th><th>To</th></tr></thead><tbody>`
       + ms.map(m => `<tr><td>${esc(m.asset || '')}</td><td class="r num">${esc(m.amount || '')}</td><td>${m.frm ? addrLink(m.frm, m.frm_label || short(m.frm)) : ''}</td><td>${m.to ? addrLink(m.to, m.to_label || short(m.to)) : ''}</td></tr>`).join('')
       + `</tbody></table></div>`;
     if (sim) {
       card.hidden = false; $('#moveTitle').textContent = 'Simulation';
-      $('#moves').innerHTML = `<div class="flag ${sim.ok ? 'ok' : 'red'}"><b>${sim.ok ? 'Succeeds' : 'Fails'}</b>${esc(sim.ok ? 'This would execute without reverting at the latest block.' : (sim.error || 'It reverts.'))}</div>`
+      $('#moves').innerHTML = `<div class="flag ${sim.ok ? 'ok' : 'red'}"><b>${sim.ok ? 'Succeeds' : 'Fails'}</b>${esc(sim.ok ? 'This would execute without reverting at the latest block.' : (sim.why || sim.error || 'It reverts.'))}`
+        + (!sim.ok && sim.why && sim.error ? `<div class="fine">Revert reason: <code>${esc(sim.error)}</code></div>` : '') + `</div>`
         + `<p class="fine">${esc(sim.engine)} · ${esc(sim.how)}${sim.note ? ' · ' + esc(sim.note) : ''}${(sim.tried || []).length ? ' · tried first: ' + esc(sim.tried.join('; ')) : ''}</p>`
         + (sim.moves && sim.moves.length ? rows(sim.moves) : sim.ok ? `<p class="fine">${sim.moves ? 'No token or ETH movement.' : 'This engine reports success only, not movements.'}</p>` : '')
         + (sim.events && sim.events.length ? `<details class="lk"><summary>Events it would emit (${sim.events.length})</summary><ol class="events">`

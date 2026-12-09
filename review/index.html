@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>KPK permissions tools</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox=&#x27;0 0 275 282&#x27; fill=&#x27;none&#x27; xmlns=&#x27;http://www.w3.org/2000/svg&#x27;%3E%3Cpath d=&#x27;M44.3145 164.922C57.3123 153.697 77.063 155.654 87.6055 169.211L152.722 252.95C161.916 264.774 153.489 282 138.512 282H20C8.95431 282 2.25506e-07 273.046 0 262V211.431C1.32764e-05 206.199 2.27616 201.227 6.23535 197.808L44.3145 164.922Z&#x27; fill=&#x27;%231C1C1C&#x27;/%3E%3Cpath d=&#x27;M255 0C266.046 8.15302e-05 275 8.95436 275 20V262C275 273.046 266.046 282 255 282H241.177C235.654 282 230.436 279.465 227.023 275.122L122.738 142.42C113.067 130.113 114.482 112.44 125.988 101.829L231.246 4.76758C234.57 1.70223 238.926 4.97731e-05 243.448 0H255Z&#x27; fill=&#x27;%231C1C1C&#x27;/%3E%3Cpath d=&#x27;M126.554 0C143.321 0 150.981 20.9087 138.182 31.7402L31.5127 122.005C25.3982 127.179 18.2627 129.368 11.3477 129.146C4.22929 128.919 0 121.947 0 114.825V20C0 8.95431 8.95431 0 20 0H126.554Z&#x27; fill=&#x27;%231C1C1C&#x27;/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/app.css?v=93f0923">
-<link rel="stylesheet" href="assets/site.css?v=93f0923">
+<link rel="stylesheet" href="assets/app.css?v=3774980">
+<link rel="stylesheet" href="assets/site.css?v=3774980">
 </head>
 <body class="site">
 <nav class="side" aria-label="Tools"><div class="side-hd"><div class="logo"><svg viewBox='0 0 275 282' fill='none' xmlns='http://www.w3.org/2000/svg' aria-label='KPK' role='img'><path d='M44.3145 164.922C57.3123 153.697 77.063 155.654 87.6055 169.211L152.722 252.95C161.916 264.774 153.489 282 138.512 282H20C8.95431 282 2.25506e-07 273.046 0 262V211.431C1.32764e-05 206.199 2.27616 201.227 6.23535 197.808L44.3145 164.922Z' fill='currentColor'/><path d='M255 0C266.046 8.15302e-05 275 8.95436 275 20V262C275 273.046 266.046 282 255 282H241.177C235.654 282 230.436 279.465 227.023 275.122L122.738 142.42C113.067 130.113 114.482 112.44 125.988 101.829L231.246 4.76758C234.57 1.70223 238.926 4.97731e-05 243.448 0H255Z' fill='currentColor'/><path d='M126.554 0C143.321 0 150.981 20.9087 138.182 31.7402L31.5127 122.005C25.3982 127.179 18.2627 129.368 11.3477 129.146C4.22929 128.919 0 121.947 0 114.825V20C0 8.95431 8.95431 0 20 0H126.554Z' fill='currentColor'/></svg></div><span class="label">Permissions tools</span></div><div class="side-g"><p class="side-h">Tools</p><button type="button" class="nav on" data-tab="review"><b>Transaction review</b><span>Read what a transaction or payload does</span></button><button type="button" class="nav" data-tab="request"><b>Permissions request</b><span>Build, fork-test and diff new permissions</span></button><button type="button" class="nav" data-tab="proposer"><b>Proposer Safe</b><span>Propose a batch through the proposer Safe</span></button></div><div class="side-g"><p class="side-h">Client permissions</p><a class="nav" href="https://jktranslator.github.io/cow-permissions/"><b>CoW DAO</b><span>Permissions, read from chain</span></a><a class="nav" href="../ens/"><b>ENS Endowment</b><span>Permissions, read from chain</span></a><a class="nav" href="../nexus/"><b>Nexus Mutual</b><span>Permissions, read from chain</span></a></div><p class="side-f">Read-only: nothing here signs or sends. Open to KPK contributors, with a limit on reviews per hour.</p></nav>
@@ -19,7 +19,7 @@
     <input type="password" id="gateInput" placeholder="Access token" autocomplete="off" spellcheck="false" aria-label="Access token">
     <div class="gate-row"><button class="btn" id="gateBtn" type="button">Unlock</button><button class="lnk" id="gateWipe" type="button">forget the stored token</button></div>
     <div class="gate-msg" id="gateMsg" role="status"></div>
-    <p class="fine">The token is kept in this browser only. It lives on the server in <code>~/.config/roles-tx-review/env</code> as <code>REVIEW_TOKEN</code>. Nothing on this page signs or sends a transaction. Build <code>93f0923</code>.</p>
+    <p class="fine">The token is kept in this browser only. It lives on the server in <code>~/.config/roles-tx-review/env</code> as <code>REVIEW_TOKEN</code>. Nothing on this page signs or sends a transaction. Build <code>3774980</code>.</p>
   </div>
 </div>
 
@@ -201,12 +201,12 @@
     <section class="card" id="callsCard"><div class="card-h"><h2>Calls</h2><button class="lnk" id="expand" type="button">expand all</button></div><div id="calls"></div></section>
     <section class="card" id="evCard"><div class="card-h"><h2 id="evTitle">Events</h2></div><ol class="events" id="events"></ol></section>
   </div>
-  <footer class="fine foot">Names come from verified ABIs (Etherscan, Sourcify), then the built-in tables, then 4byte; a selector none of them knows is shown by its code. Build <code>93f0923</code>.</footer>
+  <footer class="fine foot">Names come from verified ABIs (Etherscan, Sourcify), then the built-in tables, then 4byte; a selector none of them knows is shown by its code. Build <code>3774980</code>.</footer>
 </div>
 <script>(function(){var API="https://review.82-70-94-93.sslip.io/",f=window.fetch.bind(window);window.fetch=function(u,o){if(typeof u==='string'&&!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(u)&&u.indexOf('assets/')!==0)u=API+u.replace(/^\/+/,'');return f(u,o)};window.RTR_API=API})();</script>
-<script src="assets/app.js?v=93f0923"></script>
-<script src="assets/request.js?v=93f0923"></script>
-<script src="assets/proposer.js?v=nonce-selector-2"></script>
-<script src="assets/site.js?v=93f0923"></script>
+<script src="assets/app.js?v=3774980"></script>
+<script src="assets/request.js?v=3774980"></script>
+<script src="assets/proposer.js?v=3774980"></script>
+<script src="assets/site.js?v=3774980"></script>
 </body>
 </html>
