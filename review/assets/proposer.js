@@ -12,7 +12,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const api = () => window.RTR;
   const esc = s => api().esc(s);
-  let R = null, busy = false;
+  let R = null, busy = false, buildRevision = 0;
 
   const TIPS = {
     ppBatch: 'The Safe Transaction Builder JSON of the transaction(s) A should run, e.g. the file the Permissions builder downloads. Several calls become one MultiSendCallOnly call, as Safe{Wallet} does.',
@@ -210,15 +210,20 @@
     if (busy) return;
     const batch = $('#ppBatch').value.trim();
     if (!batch) return msg('Paste the Safe Transaction Builder JSON for A.', 'err');
+    const nonce = $('#ppNonceMode').value === 'custom' ? $('#ppNonce').value.trim() : '';
+    if ($('#ppNonceMode').value === 'custom' && (!/^(0|[1-9]\d*)$/.test(nonce) || !Number.isSafeInteger(Number(nonce)))) return msg('Enter a non-negative whole number for the Safe nonce.', 'err');
+    const revision = buildRevision;
     busy = true; $('#ppBuild').disabled = true;
     try {
       if (!W) { msg('Connect your wallet (an owner of P)…', 'busy'); await connect(); }
       msg('Reading A, P and the queue, and simulating on Tenderly…', 'busy');
-      const spec = { batch, owner: W, proposer: $('#ppP').value.trim(), safe: $('#ppA').value.trim(), nonce: $('#ppNonce').value.trim() };
+      const spec = { batch, owner: W, proposer: $('#ppP').value.trim(), safe: $('#ppA').value.trim(), nonce };
       const r = await fetch('proposer/check', { method: 'POST', headers: api().authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ input: JSON.stringify({ build: spec }) }) });
       if (r.status === 401) return api().gate('The token is no longer accepted.');
       const j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
       if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      if (revision !== buildRevision) throw new Error('The nonce changed while building. Build again.');
+      if (nonce !== '' && (j.nonce == null || String(j.nonce) !== nonce)) throw new Error('The built transaction nonce does not match your selection. Nothing was signed.');
       B = j; $('#ppOut').hidden = true; drawBuilt(); msg('');
     } catch (e) { msg(String(e.message || e), 'err'); $('#ppBuilt').hidden = true; }
     finally { busy = false; $('#ppBuild').disabled = false; }
@@ -352,7 +357,7 @@
     if (!B || !B.toSign) return;
     const btn = $('#ppSign'); btn.disabled = true; btn.textContent = 'Waiting for the wallet…';
     const out = $('#ppSigned');
-    signing = true; clearTimeout(pollTimer); pollTimer = null;
+    signing = true; $('#ppNonceMode').disabled = true; $('#ppNonce').disabled = true; clearTimeout(pollTimer); pollTimer = null;
     try {
       const acc = await connect();
       if (!isOwner(acc)) throw new Error(`The wallet is now ${acc}, which is not an owner of P. Switch to one of P's owners.`);
@@ -396,7 +401,7 @@
       out.innerHTML = `<div class="flag red"><b>${e && e.code ? 'Wallet' : 'Error'}</b>${esc(String((e && (e.message || e.reason)) || e))}</div>`;
       btn.disabled = false; btn.textContent = B.message.exists ? 'Add this wallet\'s signature' : 'Sign in your wallet and send to P';
     } finally {
-      signing = false; if (!pollTimer) poll();
+      signing = false; $('#ppNonceMode').disabled = false; $('#ppNonce').disabled = false; if (!pollTimer) poll();
     }
   }
 
@@ -413,6 +418,15 @@
       if (b.dataset.tab === 'proposer') { $('#inCard').hidden = true; $('#reqCard').hidden = true; }
       show(b.dataset.tab === 'proposer');
     }));
+    function nonceChanged() {
+      buildRevision++;
+      const custom = $('#ppNonceMode').value === 'custom';
+      $('#ppNonce').hidden = !custom;
+      $('#ppNonceHint').textContent = custom ? 'An existing proposal at this nonce will compete with the new one. Changing the nonce requires new signatures.' : 'The next free nonce follows the existing queue.';
+      if (B) { clearTimeout(pollTimer); pollTimer = null; B = null; $('#ppBuilt').hidden = true; $('#ppOut').hidden = true; msg('Nonce changed. Build and simulate again before signing.', 'err'); }
+    }
+    $('#ppNonceMode').addEventListener('change', nonceChanged);
+    $('#ppNonce').addEventListener('input', nonceChanged);
     $('#ppGo').onclick = check;
     $('#ppBuild').onclick = build;
     // a Transaction Builder file (e.g. the Permissions builder's download) fills the box; dropping it on the box works too

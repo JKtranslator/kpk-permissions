@@ -117,7 +117,7 @@
       <p><b>From a JSON payload</b></p>
       <ol>
         <li>Paste the Safe Transaction Builder JSON for A (the Permissions builder's download works as is) and connect your wallet (Rabby): an owner of P.</li>
-        <li><b>Build and simulate</b>: the page finds P among A's proposers that your wallet owns, takes A's next free nonce, packs several calls into one MultiSendCallOnly call as Safe{Wallet} does, and simulates it on Tenderly as A.</li>
+        <li><b>Build and simulate</b>: the page finds P among A's proposers that your wallet owns, uses the selected nonce (or A's next free nonce), packs several calls into one MultiSendCallOnly call as Safe{Wallet} does, and simulates it on Tenderly as A.</li>
         <li><b>Sign in your wallet</b>: you sign P's message for that transaction (EIP-712, the same thing Safe{Wallet} asks P's owners for). The page puts it in P's Messages. If P needs more than one signature, the other owners open the same page or the message link and sign too.</li>
         <li>When P's signatures are complete, the checks below run and <b>Submit proposal</b> lands it in A's queue.</li>
       </ol>
@@ -138,11 +138,12 @@
       <div class="pp-opts">
         <label class="lbl">Proposer Safe P <button class="i" type="button" data-tip="ppP">i</button><input id="ppP" placeholder="found from your wallet" spellcheck="false" autocomplete="off"></label>
         <label class="lbl">Target Safe A <button class="i" type="button" data-tip="ppA">i</button><input id="ppA" placeholder="from the JSON" spellcheck="false" autocomplete="off"></label>
-        <label class="lbl">Nonce <button class="i" type="button" data-tip="ppNonce">i</button><input id="ppNonce" placeholder="next free" inputmode="numeric" autocomplete="off"></label>
+        <label class="lbl">Safe transaction nonce <button class="i" type="button" data-tip="ppNonce">i</button><select id="ppNonceMode" class="pp-in"><option value="auto">Next free nonce</option><option value="custom">Choose a nonce</option></select><input id="ppNonce" type="number" min="0" step="1" placeholder="Enter nonce, e.g. 1" inputmode="numeric" autocomplete="off" hidden><span class="fine" id="ppNonceHint">The next free nonce follows the existing queue.</span></label>
       </div>
       <div class="row"><select id="ppWalletPick" class="pp-in" style="width:auto" hidden title="Wallets installed in this browser"></select><button class="btn ghost" id="ppConnect" type="button">Connect wallet</button><button class="btn" id="ppBuild" type="button">Build and simulate</button><span class="fine" id="ppWallet"></span></div>
     </div>
     <div id="ppLinkBox" hidden>
+      <p class="fine">This message already contains a signed nonce. To choose another nonce, use <b>From a JSON payload</b>, build a new transaction and collect new signatures.</p>
       <label class="lbl" for="ppIn">P's message link <button class="i" type="button" data-tip="ppLink">i</button></label>
       <input id="ppIn" class="pp-in" placeholder="https://app.safe.global/transactions/msg?safe=eth:0x…&amp;messageHash=0x…  (or eth:0x<messageHash>)" spellcheck="false" autocomplete="off">
       <div class="row"><button class="btn" id="ppGo" type="button">Check</button></div>
@@ -205,7 +206,7 @@
 <script>(function(){var API="https://review.82-70-94-93.sslip.io/",f=window.fetch.bind(window);window.fetch=function(u,o){if(typeof u==='string'&&!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(u)&&u.indexOf('assets/')!==0)u=API+u.replace(/^\/+/,'');return f(u,o)};window.RTR_API=API})();</script>
 <script src="assets/app.js?v=93f0923"></script>
 <script src="assets/request.js?v=93f0923"></script>
-<script src="assets/proposer.js?v=93f0923"></script>
+<script src="assets/proposer.js?v=nonce-selector-1"></script>
 <script src="assets/site.js?v=93f0923"></script>
 </body>
 </html>
