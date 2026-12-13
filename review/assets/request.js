@@ -109,6 +109,25 @@
   /* ------------------------------------------------------------------ why the batch is this size */
   const KB = b => b >= 1024 ? `${(b / 1024).toFixed(b >= 10240 ? 0 : 1)} KB` : `${b} B`;
   const SIZE_LABEL = { new: 'New permissions', resent: 'Sent again whole (condition changed)', removed: 'Removals', members: 'Members', other: 'Other' };
+  // the fuzz block: variants of each requested call through Roles, what Roles allowed, what moved when run (engine/src/fuzz.mjs)
+  const INVARIANT = { 1: 'Funds out', 2: 'Approval out', 3: 'Open recipient', 4: 'Control', 5: 'ETH or delegatecall' };
+  function fuzzHtml(fz) {
+    if (!fz) return '';
+    if (fz.fatal) return `<div class="flag amber"><b>Fuzz test</b>could not run: ${esc(fz.fatal)}</div>`;
+    const red = (fz.findings || []).filter(f => f.level === 'red'), amber = (fz.lint || []).filter(l => l.level === 'amber');
+    const h = [`<h4 class="rq-h4">Fuzz test</h4><div class="rq-stats"><div><b>${fz.tried}</b><span>calls tried</span></div><div><b>${fz.allowed}</b><span>allowed by Roles</span></div>`
+      + `<div class="${red.length ? 'bad' : ''}"><b>${red.length}</b><span>findings</span></div><div><b>${fz.effectRuns || 0}</b><span>runs traced</span></div><div><b>${(fz.functions || []).length}</b><span>functions</span></div><div><b>${fz.seconds}s</b><span>time</span></div></div>`];
+    if (fz.cut) h.push(`<p class="fine">The time budget ran out before every variant was tried: the counts above are what was covered.</p>`);
+    if (!red.length) h.push(`<ul class="rq-checks"><li class="ok">✓ No way found to move funds or control out of the Safe with these permissions</li></ul>`);
+    red.forEach(f => h.push(`<div class="flag red"><b>${esc(INVARIANT[f.invariant] || 'Finding')}</b><code>${esc(f.function)}</code> on ${nm(f.target)}: ${esc(f.text)}<br><span class="fine">variant: ${esc(f.case)}</span>`
+      + (f.cast ? `<details class="rq-cast"><summary class="fine">Reproduce with cast</summary><pre>${esc(f.cast)}</pre></details>` : '') + `</div>`));
+    amber.forEach(l => h.push(`<div class="flag amber"><b>Condition</b><code>${esc(l.function)}</code> on ${nm(l.target)}: ${esc(l.text)}</div>`));
+    if ((fz.open || []).length) h.push(`<p class="fine">Any address accepted (not a recipient or spender, so not a finding): ${fz.open.map(o => `<code>${esc(o.function.split('(')[0])}</code> ${esc(o.arg)}`).join(', ')}.</p>`);
+    if ((fz.functions || []).length) h.push(`<details class="rq-probe"><summary><span class="fine">Per function</span></summary><table><tbody>${fz.functions.map(f => `<tr><td><code>${esc(f.function)}</code></td><td>${nm(f.target)}</td><td class="fine">${f.skipped ? esc(f.skipped) : `${f.tried} tried, ${f.allowed} allowed`}${f.cases > f.tried ? ` (of ${f.cases})` : ''}</td></tr>`).join('')}</tbody></table></details>`);
+    h.push(`<p class="fine">Each requested call is varied one thing at a time (outside recipients and spenders, edge amounts, array lengths, another call shape's value, malformed calldata) and sent through the role. Every variant Roles allows is run on the fork and traced: tokens, ETH or approvals reaching an address the fuzzer put in, or changes to the Safe's owners, modules or guard, are findings. A finding means the request is not ready.</p>`);
+    return h.join('');
+  }
+
   function sizeHtml(z) {
     const order = ['new', 'resent', 'removed', 'members', 'other'].filter(k => z.groups[k]);
     const bar = order.map(k => `<span class="rq-sz-${k}" style="width:${Math.max(1, 100 * z.groups[k].bytes / z.total).toFixed(1)}%"></span>`).join('');
@@ -586,6 +605,7 @@
           + `<table><tbody>${rs.map(r => `<tr class="${r.pass === true ? 'ok' : r.pass === false ? 'no' : 'skip'}"><td>${r.pass === true ? '✓' : r.pass === false ? '✗' : '–'}</td><td>${esc(r.kind === 'allowed' ? 'the requested call' : r.kind === 'skip' ? 'not probed' : r.case)}${r.outsideParent ? ' <span class="badge bad">needs a PUR on the Main</span>' : ''}${''}</td>`
             + `<td>${r.expect ? `expected <b>${esc(r.expect)}</b>, got <b>${esc(r.got)}</b>` : ''}${r.before ? `<br><span class="fine">before the change: ${esc(r.before)}${r.beforeReason ? ' (' + esc(r.beforeReason) + ')' : ''}</span>` : ''}</td><td class="fine">${esc(r.detail || '')}</td></tr>`).join('')}</tbody></table></details>`;
       }).join('')}</div><p class="fine">Each requested call is built from its own rule with made-up amounts: "allowed" means Roles let it through (a protocol revert behind it is fine). Tampered copies change one constrained value, the caller, the ETH sent or the call type, and Roles must refuse them.</p>`);
+      h.push(fuzzHtml(t.fuzz));
     }
     if (rec.review_error) h.push(`<div class="flag amber"><b>Review</b>${esc(rec.review_error)}</div>`);
     if (rec.review) h.push(`<p class="fine rq-below">Below: the review of this batch (map, every condition in words${su ? '' : ', the comparison with the role on chain'}).</p>`);
